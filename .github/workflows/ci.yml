@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build shared image
+        run: docker build -t mt img
+      - name: Run lab ${{ matrix.lab }}
+        working-directory: mt_lab${{ matrix.lab }}
+        run: ./t.sh
+      - name: Dump logs on failure
+        if: failure()
+        working-directory: mt_lab${{ matrix.lab }}
+        run: docker compose logs --no-color | tail -200 || true
+      - name: Cleanup
+        if: always()
+        working-directory: mt_lab${{ matrix.lab }}
+        run: docker compose down -v || true

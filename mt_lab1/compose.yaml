@@ -1,0 +1,25 @@
+name: mt_lab1
+x-h: &h
+  image: mt
+  build: ../img
+  cap_add: [NET_RAW, NET_ADMIN]
+  volumes: ["./s.py:/s.py:ro"]
+services:
+  t:  # хост зі сніфером
+    <<: *h
+    networks: {n: {ipv4_address: 10.18.48.10}}
+    command:
+      - tcpdump
+      - -i
+      - eth0
+      - -nn
+      - -l
+      - (inbound and (arp or udp) and src host 10.18.51.222) or (outbound and icmp and dst net 10.18.49.0/24)
+  a: {<<: *h, networks: {n: {ipv4_address: 10.18.51.222}}}
+  b: {<<: *h, networks: {n: {ipv4_address: 10.18.49.10}}}
+  c: {<<: *h, networks: {n: {ipv4_address: 10.18.49.20}}}
+  d: {<<: *h, networks: {n: {ipv4_address: 10.18.50.5}}}
+networks:
+  n:
+    internal: true
+    ipam: {config: [{subnet: 10.18.48.0/22, gateway: 10.18.51.254}]}

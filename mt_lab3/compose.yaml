@@ -1,0 +1,67 @@
+name: mt_lab3
+# M=static|rip|ospf docker compose up -d --force-recreate
+x-r: &r
+  image: mt
+  build: ../img
+  cap_add: [NET_ADMIN, NET_RAW, SYS_ADMIN]
+  sysctls: {net.ipv4.ip_forward: 1, net.ipv4.conf.all.rp_filter: 0, net.ipv4.conf.default.rp_filter: 0}
+  volumes: ["./r.sh:/r.sh:ro"]
+  command: sh /r.sh
+x-h: &h
+  image: mt
+  build: ../img
+  cap_add: [NET_ADMIN, NET_RAW]
+services:
+  r1:
+    <<: *r
+    environment:
+      MODE: ${M:-ospf}
+      NETS: 192.168.1.0/26 192.168.3.0/29 192.168.3.24/29
+      ST: 192.168.1.64/26 192.168.3.2;192.168.1.128/25 192.168.3.2;192.168.2.0/24 192.168.3.25;192.168.3.8/29 192.168.3.2;192.168.3.16/29 192.168.3.25
+    networks:
+      s1: {ipv4_address: 192.168.1.1}
+      l12: {ipv4_address: 192.168.3.1}
+      l41: {ipv4_address: 192.168.3.26}
+  r2:
+    <<: *r
+    environment:
+      MODE: ${M:-ospf}
+      NETS: 192.168.1.64/26 192.168.3.0/29 192.168.3.8/29
+      ST: 192.168.1.0/26 192.168.3.1;192.168.1.128/25 192.168.3.10;192.168.2.0/24 192.168.3.1;192.168.3.16/29 192.168.3.10;192.168.3.24/29 192.168.3.1
+    networks:
+      s2: {ipv4_address: 192.168.1.65}
+      l12: {ipv4_address: 192.168.3.2}
+      l23: {ipv4_address: 192.168.3.9}
+  r3:
+    <<: *r
+    environment:
+      MODE: ${M:-ospf}
+      NETS: 192.168.1.128/25 192.168.3.8/29 192.168.3.16/29
+      ST: 192.168.1.64/26 192.168.3.9;192.168.2.0/24 192.168.3.18;192.168.1.0/26 192.168.3.9;192.168.3.0/29 192.168.3.9;192.168.3.24/29 192.168.3.18
+    networks:
+      s3: {ipv4_address: 192.168.1.129}
+      l23: {ipv4_address: 192.168.3.10}
+      l34: {ipv4_address: 192.168.3.17}
+  r4:
+    <<: *r
+    environment:
+      MODE: ${M:-ospf}
+      NETS: 192.168.2.0/24 192.168.3.16/29 192.168.3.24/29
+      ST: 192.168.1.0/26 192.168.3.26;192.168.1.128/25 192.168.3.17;192.168.1.64/26 192.168.3.26;192.168.3.0/29 192.168.3.26;192.168.3.8/29 192.168.3.17
+    networks:
+      s4: {ipv4_address: 192.168.2.1}
+      l34: {ipv4_address: 192.168.3.18}
+      l41: {ipv4_address: 192.168.3.25}
+  h1: {<<: *h, command: sh -c "ip route replace default via 192.168.1.1; exec sleep infinity", networks: {s1: {ipv4_address: 192.168.1.10}}}
+  h2: {<<: *h, command: sh -c "ip route replace default via 192.168.1.65; exec sleep infinity", networks: {s2: {ipv4_address: 192.168.1.74}}}
+  h3: {<<: *h, command: sh -c "ip route replace default via 192.168.1.129; exec sleep infinity", networks: {s3: {ipv4_address: 192.168.1.138}}}
+  h4: {<<: *h, command: sh -c "ip route replace default via 192.168.2.1; exec sleep infinity", networks: {s4: {ipv4_address: 192.168.2.10}}}
+networks:
+  s1:  {ipam: {config: [{subnet: 192.168.1.0/26,   gateway: 192.168.1.62}]}}
+  s2:  {ipam: {config: [{subnet: 192.168.1.64/26,  gateway: 192.168.1.126}]}}
+  s3:  {ipam: {config: [{subnet: 192.168.1.128/25, gateway: 192.168.1.254}]}}
+  s4:  {ipam: {config: [{subnet: 192.168.2.0/24,   gateway: 192.168.2.254}]}}
+  l12: {ipam: {config: [{subnet: 192.168.3.0/29,   gateway: 192.168.3.6}]}}
+  l23: {ipam: {config: [{subnet: 192.168.3.8/29,   gateway: 192.168.3.14}]}}
+  l34: {ipam: {config: [{subnet: 192.168.3.16/29,  gateway: 192.168.3.22}]}}
+  l41: {ipam: {config: [{subnet: 192.168.3.24/29,  gateway: 192.168.3.30}]}}

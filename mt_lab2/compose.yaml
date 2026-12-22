@@ -1,0 +1,20 @@
+name: mt_lab2
+x-h: &h
+  image: mt
+  build: ../img
+  cap_add: [NET_ADMIN, NET_RAW]
+x-s: &s
+  <<: *h
+  command: sh -c "touch /var/lib/dhcp/dhcpd.leases && exec dhcpd -f -d -cf /d.conf eth0"
+services:
+  s1: {<<: *s, volumes: ["./s1.conf:/d.conf:ro"], networks: {n: {ipv4_address: 192.168.41.11}}}
+  s2: {<<: *s, volumes: ["./s2.conf:/d.conf:ro"], networks: {n: {ipv4_address: 192.168.41.12}}}
+  c: {<<: *h, volumes: ["./d.py:/d.py:ro"], networks: {n: {ipv4_address: 192.168.41.50}}}
+  r:  # клієнт з MAC, під який є резервація
+    <<: *h
+    mac_address: "02:00:00:00:00:01"
+    volumes: ["./d.py:/d.py:ro"]
+    networks: {n: {ipv4_address: 192.168.41.51}}
+networks:
+  n:
+    ipam: {config: [{subnet: 192.168.41.0/24, gateway: 192.168.41.1}]}
